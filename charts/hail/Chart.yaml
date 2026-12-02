@@ -1,0 +1,19 @@
+apiVersion: v2
+name: hail
+description: Hail, an open-source softphone server, on PostgreSQL
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/GlobalArtInc/helm-charts
+sources:
+  - https://github.com/GlobalArtInc/hail
+  - https://github.com/GlobalArtInc/helm-charts/tree/main/charts/hail
+maintainers:
+  - name: GlobalArt Inc
+    email: support@globalart.dev
+keywords:
+  - sip
+  - softphone
+  - voip
+  - hail
+kubeVersion: ">=1.26.0-0"

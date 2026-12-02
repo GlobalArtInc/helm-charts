@@ -1,0 +1,647 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "hail",
+  "type": "object",
+  "additionalProperties": false,
+  "definitions": {
+    "secretKeyRef": {
+      "type": "object",
+      "description": "A key in an existing Secret in the release namespace. The chart renders only this reference, never the value.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the existing Secret."
+        },
+        "key": {
+          "type": "string",
+          "description": "Key inside the Secret."
+        }
+      },
+      "additionalProperties": false
+    },
+    "gatewayDuration": {
+      "type": "string",
+      "pattern": "^([0-9]{1,5}(h|m|s|ms)){1,4}$",
+      "description": "Gateway API duration such as 0s, 60s or 1m30s, as the HTTPRoute timeouts field takes it. Units: ms, s, m, h only; no d or w."
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^([0-9]+(ms|s|m|h|d|w))+$",
+      "description": "Duration such as 30s, 5m or 12h. Units: ms, s, m, h, d, w."
+    },
+    "stringMap": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "objectList": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "periodSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "peers": {
+      "type": "array",
+      "description": "Kubernetes NetworkPolicy peers: podSelector, namespaceSelector or ipBlock entries.",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "properties": {
+    "global": {
+      "type": "object",
+      "description": "Reserved by Helm for parent charts. Not used by this chart."
+    },
+    "nameOverride": {
+      "type": "string",
+      "description": "Overrides the chart name used in resource names and the app.kubernetes.io/name label."
+    },
+    "fullnameOverride": {
+      "type": "string",
+      "description": "Overrides the full resource name. Empty means the release name, combined with the chart name when the release name does not contain it."
+    },
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of stateless server replicas. Replicas share one database and need no sticky sessions."
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "description": "Image repository without tag. Required; the chart fails when it is empty."
+        },
+        "tag": {
+          "type": "string",
+          "description": "Image tag. Empty means the chart appVersion."
+        },
+        "digest": {
+          "type": "string",
+          "description": "Optional image digest in the form sha256:<64 hex>. When set, the image is pinned to it and the tag is kept only as a label.",
+          "pattern": "^(sha256:[0-9a-f]{64})?$"
+        },
+        "pullPolicy": {
+          "type": "string",
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ],
+          "description": "Image pull policy."
+        }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "description": "Names of image pull Secrets, as Kubernetes LocalObjectReference entries.",
+      "items": {
+        "type": "object"
+      }
+    },
+    "serviceAccount": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "description": "Create a ServiceAccount named after the release. When false, the server uses the name below, or the namespace default ServiceAccount."
+        },
+        "name": {
+          "type": "string",
+          "description": "ServiceAccount name. Empty means the release fullname when create is true, and default when it is false."
+        },
+        "annotations": {
+          "$ref": "#/definitions/stringMap",
+          "description": "Annotations of the ServiceAccount, for example for workload identity."
+        }
+      }
+    },
+    "automountServiceAccountToken": {
+      "type": "boolean",
+      "description": "Mount the ServiceAccount token into the pods. Hail does not call the Kubernetes API, so it stays false."
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "PostgreSQL connection. The database URL is read from an existing Secret; the chart has no value for a plain-text URL.",
+      "properties": {
+        "existingSecret": {
+          "$ref": "#/definitions/secretKeyRef",
+          "description": "Existing Secret and key that hold the PostgreSQL connection URL (postgres:// or postgresql://). The chart mounts the key as a file and passes its path in HAIL_DATABASE_URL_FILE. Both name and key are required; the chart fails when either is empty."
+        },
+        "maxConnections": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Connections per replica, rendered as HAIL_DATABASE_MAX_CONNECTIONS. The server refuses 0."
+        }
+      }
+    },
+    "log": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warn",
+            "info",
+            "debug",
+            "trace"
+          ],
+          "description": "Log level, rendered as HAIL_LOG_LEVEL."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "json",
+            "text"
+          ],
+          "description": "Log format, rendered as HAIL_LOG_FORMAT."
+        }
+      }
+    },
+    "shutdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "drainSecs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds the server reports not ready after SIGTERM before it closes the listeners, rendered as HAIL_SERVER_DRAIN_SECS."
+        },
+        "timeoutSecs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds the server waits for in-flight requests after the drain, rendered as HAIL_SERVER_SHUTDOWN_TIMEOUT_SECS."
+        },
+        "marginSecs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds added to drainSecs and timeoutSecs when terminationGracePeriodSeconds is computed."
+        }
+      }
+    },
+    "terminationGracePeriodSeconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "Pod grace period. null means drainSecs + timeoutSecs + marginSecs. A number has to be at least 5 seconds more than drainSecs + timeoutSecs, or the chart fails."
+    },
+    "probes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startup": {
+          "$ref": "#/definitions/probe",
+          "description": "Startup probe on /healthz. It checks only that the process has started: /healthz answers right after the listener is bound, before the database connection and the migrations. Readiness on /readyz keeps a pod out of traffic until it is ready, and a hanging migration is not restarted by any probe."
+        },
+        "readiness": {
+          "$ref": "#/definitions/probe",
+          "description": "Readiness probe on /readyz."
+        },
+        "liveness": {
+          "$ref": "#/definitions/probe",
+          "description": "Liveness probe on /healthz."
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "description": "Container resources."
+    },
+    "podAnnotations": {
+      "$ref": "#/definitions/stringMap",
+      "description": "Annotations of the server pods."
+    },
+    "podLabels": {
+      "$ref": "#/definitions/stringMap",
+      "description": "Labels of the server pods."
+    },
+    "podSecurityContext": {
+      "type": "object",
+      "description": "Pod security context. The default sets fsGroup so that the non-root user reads the mounted database Secret."
+    },
+    "securityContext": {
+      "type": "object",
+      "description": "Container security context. The default is non-root 65532, read-only root filesystem, no capabilities, RuntimeDefault seccomp."
+    },
+    "extraEnv": {
+      "type": "array",
+      "description": "Extra EnvVar entries. Names the chart sets itself are refused.",
+      "items": {
+        "type": "object"
+      }
+    },
+    "extraEnvFrom": {
+      "type": "array",
+      "description": "Extra envFrom sources, for example a Secret. Do not set HAIL_DATABASE_URL through it: the server refuses the URL and the URL file together.",
+      "items": {
+        "type": "object"
+      }
+    },
+    "extraVolumes": {
+      "$ref": "#/definitions/objectList",
+      "description": "Extra volumes of the server pods."
+    },
+    "extraVolumeMounts": {
+      "$ref": "#/definitions/objectList",
+      "description": "Extra volume mounts of the server container."
+    },
+    "nodeSelector": {
+      "$ref": "#/definitions/stringMap",
+      "description": "Node selector of the server pods."
+    },
+    "tolerations": {
+      "$ref": "#/definitions/objectList",
+      "description": "Tolerations of the server pods."
+    },
+    "affinity": {
+      "type": "object",
+      "description": "Full affinity of the server pods. When set, it replaces antiAffinity."
+    },
+    "antiAffinity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "soft",
+            "hard",
+            "none"
+          ],
+          "description": "soft prefers other nodes and still schedules when there is no room. hard requires them, so a pod stays Pending without room. none adds no anti-affinity."
+        },
+        "topologyKey": {
+          "type": "string",
+          "description": "Node label that marks the failure domain, usually kubernetes.io/hostname."
+        }
+      }
+    },
+    "topologySpreadConstraints": {
+      "$ref": "#/definitions/objectList",
+      "description": "Topology spread constraints of the server pods."
+    },
+    "pdb": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "PodDisruptionBudget of the server. Rendered only when the server runs more than one replica.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render the PodDisruptionBudget when there is more than one replica."
+        },
+        "minAvailable": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^([0-9]|[1-9][0-9])%$"
+            }
+          ],
+          "description": "minAvailable of the budget: a count or a percentage from 0% to 99%, such as 50%. A count has to stay below replicaCount; 100% is refused."
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Publishing through the Gateway API: HTTPRoutes on the gateway listener, with TLS terminated at the gateway.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render the HTTPRoute and, with listenerSet, the ListenerSet and the certificate objects."
+        },
+        "host": {
+          "type": "string",
+          "description": "Public hostname, lower case, without scheme, path and spaces. Required when route.enabled is true; the Ingress takes its hostname from it too.",
+          "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)?$"
+        },
+        "gateway": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Name of the Gateway. Required when route.enabled is true."
+            },
+            "namespace": {
+              "type": "string",
+              "description": "Namespace of the Gateway."
+            },
+            "sectionName": {
+              "type": "string",
+              "description": "Listener of the Gateway that terminates TLS. Used, and required, only when listenerSet is false."
+            }
+          }
+        },
+        "listenerSet": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Create a ListenerSet on the gateway for this host and attach the routes to it. false attaches the routes to existing gateway listeners."
+            },
+            "ports": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "https": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535,
+                  "description": "Port of the https listener of the ListenerSet."
+                },
+                "http": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535,
+                  "description": "Port of the http listener of the ListenerSet, used by the redirect."
+                }
+              }
+            }
+          }
+        },
+        "tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "secretName": {
+              "type": "string",
+              "description": "Name of the TLS Secret for the host. Required with listenerSet unless certificate.enabled is true."
+            },
+            "secretNamespace": {
+              "type": "string",
+              "description": "Namespace of a TLS Secret that lives elsewhere. A ReferenceGrant in that namespace is not created by this chart."
+            },
+            "certificate": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Order a cert-manager Certificate for the host into secretName."
+                },
+                "issuer": {
+                  "type": "string",
+                  "description": "Name of the ClusterIssuer that signs the certificate. Required when certificate.enabled is true."
+                }
+              }
+            },
+            "referenceGrant": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Create a ReferenceGrant that lets the gateway read the TLS Secret in this namespace."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of the ReferenceGrant. Empty means <fullname>-tls-read."
+                }
+              }
+            }
+          }
+        },
+        "redirect": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Render a second HTTPRoute that redirects plain HTTP to https. With listenerSet it also adds an http listener on listenerSet.ports.http."
+            },
+            "sectionName": {
+              "type": "string",
+              "description": "Plain HTTP listener of the Gateway. Used only when listenerSet is false."
+            },
+            "statusCode": {
+              "type": "integer",
+              "enum": [
+                301,
+                302
+              ],
+              "description": "Status code of the redirect."
+            }
+          }
+        },
+        "annotations": {
+          "$ref": "#/definitions/stringMap",
+          "description": "Annotations of the HTTPRoutes."
+        },
+        "timeouts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "request": {
+              "$ref": "#/definitions/gatewayDuration",
+              "description": "Request timeout of the HTTPRoute rule. 0s means no timeout."
+            }
+          }
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Publishing through a Kubernetes Ingress, as an alternative to the route.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render an Ingress with a single path / to the server. The host is route.host."
+        },
+        "className": {
+          "type": "string",
+          "description": "ingressClassName of the Ingress."
+        },
+        "annotations": {
+          "$ref": "#/definitions/stringMap",
+          "description": "Annotations of the Ingress."
+        },
+        "tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "secretName": {
+              "type": "string",
+              "description": "Name of the TLS Secret for the host. Empty renders no TLS block."
+            }
+          }
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "serviceMonitor": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Prometheus operator ServiceMonitor that scrapes /metrics on the metrics port. Needs the monitoring.coreos.com/v1 CRD.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Render the ServiceMonitor."
+            },
+            "interval": {
+              "$ref": "#/definitions/duration",
+              "description": "Scrape interval."
+            },
+            "labels": {
+              "$ref": "#/definitions/stringMap",
+              "description": "Extra labels on the ServiceMonitor, for example the label the Prometheus instance selects on."
+            }
+          }
+        },
+        "podAnnotations": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Plain scrape annotations for setups without the Prometheus operator.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Add prometheus.io/scrape, prometheus.io/port (9090) and prometheus.io/path (/metrics) to the server pods."
+            }
+          }
+        }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional NetworkPolicy of the server pods. Once it exists, only the rules below pass traffic for the pods.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render the NetworkPolicy. Ingress and egress are restricted to the rules below once it exists."
+        },
+        "ingress": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "http": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "$ref": "#/definitions/peers",
+                  "description": "Sources allowed to reach port 8080. The default is the namespace of the gateway. Empty allows any source."
+                }
+              }
+            },
+            "metrics": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "$ref": "#/definitions/peers",
+                  "description": "Sources allowed to reach port 9090. The default is the monitoring namespace. Empty allows any source."
+                }
+              }
+            }
+          }
+        },
+        "egress": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dns": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Allow DNS (port 53, UDP and TCP) to the destinations in to."
+                },
+                "to": {
+                  "$ref": "#/definitions/peers",
+                  "description": "DNS destinations. The default is the kube-dns pods in kube-system."
+                }
+              }
+            },
+            "database": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "to": {
+                  "$ref": "#/definitions/peers",
+                  "description": "Destinations of the database, for example an ipBlock with the database CIDR or a podSelector. Required when networkPolicy.enabled is true: the chart fails to render without it."
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535,
+                  "description": "Database port."
+                }
+              }
+            },
+            "internet": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Allow egress to the internet on the ports below."
+                },
+                "cidr": {
+                  "type": "string",
+                  "description": "Destination CIDR of the internet rule."
+                },
+                "except": {
+                  "type": "array",
+                  "description": "CIDRs excluded from cidr, by default the private address ranges.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "ports": {
+                  "type": "array",
+                  "description": "TCP ports of the internet rule.",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                  }
+                }
+              }
+            },
+            "extra": {
+              "$ref": "#/definitions/objectList",
+              "description": "Further egress rules, as NetworkPolicyEgressRule entries."
+            }
+          }
+        }
+      }
+    }
+  }
+}

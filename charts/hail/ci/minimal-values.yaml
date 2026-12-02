@@ -1,0 +1,4 @@
+database:
+  existingSecret:
+    name: hail-db
+    key: url

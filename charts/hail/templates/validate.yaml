@@ -1,0 +1,59 @@
+{{- if not .Values.image.repository -}}
+{{- fail "image.repository is not set. Pass the repository of the hail-server image without a tag, for example docker.io/globalartltd/hail-server." -}}
+{{- end -}}
+{{- if or (not .Values.database.existingSecret.name) (not .Values.database.existingSecret.key) -}}
+{{- fail "database.existingSecret.name and database.existingSecret.key have to name the existing Secret and the key that hold the PostgreSQL connection URL. The chart takes no plain-text database URL: create the Secret first, for example with kubectl create secret generic, and point these two values at it." -}}
+{{- end -}}
+{{- $managed := splitList " " (include "hail.managedEnv" .) -}}
+{{- range .Values.extraEnv -}}
+{{- if has .name $managed -}}
+{{- fail (printf "extraEnv sets %s, which the chart sets itself from its values: the listen addresses and the database URL file are fixed because the Service, the probes and the Secret mount depend on them, and the rest has a value of its own. Remove it from extraEnv." .name) -}}
+{{- end -}}
+{{- end -}}
+{{- if and .Values.ingress.enabled (not .Values.route.host) -}}
+{{- fail "ingress.enabled is on and route.host is not set. The Ingress takes its hostname from route.host: the hostname visitors type, with no scheme and no path." -}}
+{{- end -}}
+{{- if .Values.route.enabled -}}
+{{- if not .Values.route.host -}}
+{{- fail "route.enabled is on and route.host is not set. It is the hostname visitors type, with no scheme and no path. Set route.enabled to false to publish this release some other way." -}}
+{{- end -}}
+{{- if not .Values.route.gateway.name -}}
+{{- fail "route.enabled is on and route.gateway.name is not set. Name the Gateway, in route.gateway.namespace, that the HTTPRoute attaches to." -}}
+{{- end -}}
+{{- if and .Values.route.tls.certificate.enabled .Values.route.tls.secretNamespace -}}
+{{- fail "route.tls.certificate.enabled is on and route.tls.secretNamespace is set. The Certificate is created in the release namespace, so it cannot write a Secret into another namespace. Set route.tls.certificate.enabled to false to use the Secret in that namespace, or clear route.tls.secretNamespace." -}}
+{{- end -}}
+{{- if and .Values.route.tls.certificate.enabled (not .Values.route.listenerSet.enabled) -}}
+{{- fail "route.tls.certificate.enabled is on and route.listenerSet.enabled is off. The Certificate is used only by the ListenerSet this chart creates; without it the gateway listener you attach to has its own certificate. Set route.tls.certificate.enabled to false, or enable route.listenerSet." -}}
+{{- end -}}
+{{- if .Values.route.listenerSet.enabled -}}
+{{- if and (not .Values.route.tls.certificate.enabled) (not .Values.route.tls.secretName) -}}
+{{- fail "route.tls.secretName is not set, and route.tls.certificate.enabled is off, so the ListenerSet has no certificate. Name the existing TLS Secret for the host, or enable route.tls.certificate, or set route.listenerSet.enabled to false to attach to a gateway listener that already terminates TLS." -}}
+{{- end -}}
+{{- if and .Values.route.tls.certificate.enabled (not .Values.route.tls.certificate.issuer) -}}
+{{- fail "route.tls.certificate.enabled is on and route.tls.certificate.issuer is not set. Name the ClusterIssuer that signs the certificate." -}}
+{{- end -}}
+{{- else -}}
+{{- if not .Values.route.gateway.sectionName -}}
+{{- fail "route.listenerSet.enabled is off and route.gateway.sectionName is not set. Name the listener of the Gateway that terminates TLS for the host, so the route never attaches to every listener of a shared Gateway." -}}
+{{- end -}}
+{{- if and .Values.route.redirect.enabled (not .Values.route.redirect.sectionName) -}}
+{{- fail "route.listenerSet.enabled is off and route.redirect.sectionName is not set. Name the plain HTTP listener of the Gateway for the redirect, or set route.redirect.enabled to false." -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if and .Values.pdb.enabled (eq (toString .Values.pdb.minAvailable) "100%") -}}
+{{- fail "pdb.minAvailable is 100%. The budget would then allow no eviction at all and block every node drain. Use a lower percentage or a count below replicaCount, or set pdb.enabled to false." -}}
+{{- end -}}
+{{- if and .Values.pdb.enabled (gt (int .Values.replicaCount) 1) (or (kindIs "float64" .Values.pdb.minAvailable) (kindIs "int64" .Values.pdb.minAvailable) (kindIs "int" .Values.pdb.minAvailable)) -}}
+{{- if ge (int .Values.pdb.minAvailable) (int .Values.replicaCount) -}}
+{{- fail (printf "pdb.minAvailable is %d and replicaCount is %d. The budget has to leave one pod free to evict, so minAvailable has to be below replicaCount: set it to at most %d, or set pdb.enabled to false." (int .Values.pdb.minAvailable) (int .Values.replicaCount) (sub (int .Values.replicaCount) 1)) -}}
+{{- end -}}
+{{- end -}}
+{{- $shutdown := add (int .Values.shutdown.drainSecs) (int .Values.shutdown.timeoutSecs) -}}
+{{- if lt (int (include "hail.terminationGracePeriodSeconds" .)) (add $shutdown 5) -}}
+{{- fail (printf "terminationGracePeriodSeconds is %d, and shutdown.drainSecs and shutdown.timeoutSecs take %d seconds together. The pod needs at least 5 seconds more than that, so set terminationGracePeriodSeconds to at least %d, or leave it null to use the sum plus shutdown.marginSecs, or the kubelet kills the server before it has finished." (int (include "hail.terminationGracePeriodSeconds" .)) $shutdown (add $shutdown 5)) -}}
+{{- end -}}
+{{- if and .Values.networkPolicy.enabled (not .Values.networkPolicy.egress.database.to) -}}
+{{- fail "networkPolicy.enabled is on and networkPolicy.egress.database.to is empty. The egress policy then has no rule for the database, so the server cannot reach PostgreSQL. Give the database destination in networkPolicy.egress.database.to, for example an ipBlock with the database CIDR or a podSelector." -}}
+{{- end -}}

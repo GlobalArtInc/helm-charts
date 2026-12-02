@@ -1,0 +1,23 @@
+{{ .Chart.Name }} {{ .Chart.Version }} is installed as {{ .Release.Name }}.
+
+The server listens on port 8080 of the service {{ include "hail.fullname" . }}. The metrics are on port 9090 of the service {{ include "hail.fullname" . }}-metrics, which nothing publishes.
+{{- if .Values.route.enabled }}
+
+Gateway API: https://{{ .Values.route.host }}
+{{- end }}
+{{- if .Values.ingress.enabled }}
+
+Ingress: https://{{ .Values.route.host }}
+{{- end }}
+
+The database migrations run in every pod at start, under a database advisory lock. A pod reports not ready until the schema is up to date.
+
+To reach it without publishing anything:
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "hail.fullname" . }} 8080:8080
+  curl http://localhost:8080/readyz
+
+To read the metrics:
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "hail.fullname" . }}-metrics 9090:9090
+  curl http://localhost:9090/metrics

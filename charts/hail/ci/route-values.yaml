@@ -1,0 +1,15 @@
+database:
+  existingSecret:
+    name: hail-db
+    key: url
+
+route:
+  enabled: true
+  host: hail.example.com
+  gateway:
+    name: example-gateway
+    namespace: envoy-gateway-system
+  tls:
+    certificate:
+      enabled: true
+      issuer: example-issuer

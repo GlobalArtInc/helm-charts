@@ -1,0 +1,175 @@
+replicaCount: 3
+
+image:
+  repository: registry.example.com/hail-server
+  tag: "0.1.0"
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000001
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: registry-example
+
+serviceAccount:
+  create: true
+  annotations:
+    example.com/owner: platform
+
+database:
+  existingSecret:
+    name: hail-db
+    key: url
+  maxConnections: 20
+
+log:
+  level: debug
+  format: text
+
+shutdown:
+  drainSecs: 10
+  timeoutSecs: 20
+  marginSecs: 15
+
+probes:
+  startup:
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 90
+  readiness:
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  liveness:
+    periodSeconds: 15
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+podAnnotations:
+  example.com/owner: platform
+
+podLabels:
+  example.com/tier: edge
+
+extraEnv:
+  - name: EXAMPLE_EXTRA
+    value: "1"
+
+extraEnvFrom:
+  - secretRef:
+      name: hail-extra
+
+extraVolumes:
+  - name: scratch
+    emptyDir:
+      sizeLimit: 64Mi
+
+extraVolumeMounts:
+  - name: scratch
+    mountPath: /var/scratch
+
+nodeSelector:
+  kubernetes.io/os: linux
+
+tolerations:
+  - key: example.com/dedicated
+    operator: Exists
+    effect: NoSchedule
+
+antiAffinity:
+  mode: hard
+  topologyKey: kubernetes.io/hostname
+
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: hail
+
+pdb:
+  enabled: true
+  minAvailable: 2
+
+route:
+  enabled: true
+  host: hail.example.com
+  gateway:
+    name: example-gateway
+    namespace: envoy-gateway-system
+  listenerSet:
+    enabled: true
+    ports:
+      https: 8443
+      http: 8080
+  tls:
+    certificate:
+      enabled: true
+      issuer: example-issuer
+    referenceGrant:
+      enabled: true
+  redirect:
+    enabled: true
+    statusCode: 302
+  annotations:
+    example.com/owner: platform
+  timeouts:
+    request: 30s
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    example.com/owner: platform
+  tls:
+    secretName: hail-ingress-tls
+
+monitoring:
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    labels:
+      release: prometheus
+  podAnnotations:
+    enabled: false
+
+networkPolicy:
+  enabled: true
+  ingress:
+    http:
+      from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+    metrics:
+      from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+  egress:
+    dns:
+      enabled: true
+    database:
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgresql
+      port: 5432
+    internet:
+      enabled: true
+      ports:
+        - 443
+    extra:
+      - to:
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/name: example-backend
+        ports:
+          - port: 8443
+            protocol: TCP
