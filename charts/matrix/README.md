@@ -48,7 +48,7 @@ When Hookshot is on, Helm refuses to render unless these three values are set:
 
 | Key | Meaning |
 |---|---|
-| `matrix-hookshot.passkey` | Passkey of the Hookshot bridge. The Hookshot chart writes it into its own Secret. |
+| `matrix-hookshot.passkey` | Passkey of the Hookshot bridge. The Hookshot chart writes it into its own Secret. Instead, `matrix-hookshot.passkeySecret.name` (and `.key`, default `passkey.pem`) takes it from an existing Secret; set one of the two. |
 | `matrix-hookshot.registration.secretName` | Name of the Secret that holds the appservice registration file for Hookshot. |
 | `matrix-hookshot.registration.key` | Key of that Secret with the registration file. For a registration named `<name>` in `appservices.registrations` the key is `<name>.yaml`. |
 

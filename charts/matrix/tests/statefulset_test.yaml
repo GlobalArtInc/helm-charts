@@ -242,7 +242,7 @@ tests:
       - template: statefulset.yaml
         equal:
           path: spec.template.metadata.annotations["checksum/config"]
-          value: a6f11308bf8af4444c13c0c3ce68ecded995a019be49a6e0b2851047a228df01
+          value: 6e35c1d3713aeb108e96720314c5d2d29c8adba58f380da22400e36f1b112eaa
 
   - it: changes the config checksum when config changes
     release:
@@ -256,7 +256,7 @@ tests:
       - template: statefulset.yaml
         equal:
           path: spec.template.metadata.annotations["checksum/config"]
-          value: 21b53c0da3f59fe2bad28d695f252ebe2eb92452fc0778a79664c05aca8ab829
+          value: d1d3ce399cadad7f53c658b04b04957e8ce9d25e1e73461a0cfbb71ea7c96287
 
   - it: turns off service links so Service variables do not reach the config reader
     release:

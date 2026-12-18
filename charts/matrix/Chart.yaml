@@ -2,7 +2,7 @@ apiVersion: v2
 name: matrix
 description: "Matrix homeserver stack: Tuwunel, with an optional Hookshot webhook bridge and a Synapse Admin interface"
 type: application
-version: 0.3.1
+version: 0.4.0
 appVersion: "2.0.0"
 home: https://github.com/GlobalArtInc/helm-charts
 sources:
@@ -21,7 +21,7 @@ keywords:
 kubeVersion: ">=1.25.0-0"
 dependencies:
   - name: matrix-hookshot
-    version: 0.5.0
+    version: 0.6.0
     repository: https://globalartinc.github.io/helm-charts
     condition: matrix-hookshot.enabled
   - name: synapse-admin
