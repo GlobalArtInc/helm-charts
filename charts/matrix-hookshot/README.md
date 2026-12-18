@@ -41,6 +41,14 @@ route:
 
 `passkey` is the key Hookshot encrypts stored service tokens with. Moving an existing bridge means moving its key, or the tokens it saved become unreadable.
 
+To keep the key out of values, name an existing Secret in `passkeySecret.name` and the key inside it in `passkeySecret.key` (default `passkey.pem`). The pod reads it from there, still as `/data/passkey.pem`, and the chart's own Secret holds only `config.yml`. Set either `passkey` or `passkeySecret.name`, not both.
+
+```yaml
+passkeySecret:
+  name: matrix-hookshot-passkey
+  key: passkey.pem
+```
+
 The registration comes from an existing Secret, not from values: the same file has to reach Synapse, and [synapse-secrets](https://github.com/GlobalArtInc/helm-charts/tree/main/charts/synapse-secrets) keeps it in one Secret for both. Its `url` for Synapse is `http://<release>:9993`.
 
 ## Webhooks

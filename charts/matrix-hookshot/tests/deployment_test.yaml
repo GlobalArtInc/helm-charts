@@ -1,0 +1,35 @@
+suite: deployment
+templates:
+  - deployment.yaml
+  - secret.yaml
+tests:
+  - it: mounts only the chart Secret and the registration by default
+    template: deployment.yaml
+    set:
+      passkey: fake-key
+      registration:
+        secretName: reg
+        key: hookshot.yaml
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.volumes[0].projected.sources
+          count: 2
+
+  - it: projects the passkey from the existing Secret as passkey.pem
+    template: deployment.yaml
+    set:
+      passkeySecret:
+        name: hookshot-passkey
+        key: fake-entry
+      registration:
+        secretName: reg
+        key: hookshot.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes[0].projected.sources
+          content:
+            secret:
+              name: hookshot-passkey
+              items:
+                - key: fake-entry
+                  path: passkey.pem

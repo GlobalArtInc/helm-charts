@@ -9,6 +9,10 @@ config: {}
 
 passkey: ""
 
+passkeySecret:
+  name: ""
+  key: passkey.pem
+
 path: /webhook
 
 extraPaths: []

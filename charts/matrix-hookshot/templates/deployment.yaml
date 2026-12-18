@@ -65,6 +65,13 @@ spec:
             sources:
               - secret:
                   name: {{ include "matrix-hookshot.fullname" . }}
+              {{- if .Values.passkeySecret.name }}
+              - secret:
+                  name: {{ .Values.passkeySecret.name }}
+                  items:
+                    - key: {{ required "passkeySecret.key is required" .Values.passkeySecret.key }}
+                      path: passkey.pem
+              {{- end }}
               - secret:
                   name: {{ required "registration.secretName is required" .Values.registration.secretName }}
                   items:
