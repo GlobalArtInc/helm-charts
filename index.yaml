@@ -3,9 +3,9 @@ entries:
   cert-manager-webhook-ispmanager:
   - apiVersion: v2
     appVersion: 1.2.5
-    created: "2026-12-02T13:15:20.131332577Z"
+    created: "2026-12-18T07:25:49.808119132Z"
     description: ISPManager Cert-Manager ACME webhook
-    digest: 8503422465e600ba02f740215fe3cbaa622b28dcdb3fc98b49993ca7f8fb4c9d
+    digest: 0fbfcc3b5985ce8374ed66c61459b72538cbba83b8ef54159f39365a7142fe0c
     home: https://github.com/globalartinc/helm-charts
     keywords:
     - cert-manager
@@ -165,9 +165,9 @@ entries:
   conductor:
   - apiVersion: v2
     appVersion: 3.32.5
-    created: "2026-12-02T13:15:20.13254316Z"
+    created: "2026-12-18T07:25:49.809050953Z"
     description: Conductor OSS workflow engine with its UI, on PostgreSQL and Elasticsearch
-    digest: 7312260ebacd83b9538cfa147fcf5eccbc7a469652afd16a51d24c560bfbcb23
+    digest: 57b656ffaa76284a187afdb3514f2a46a0795a6cf8ba5adce801d84dfd356327
     home: https://github.com/GlobalArtInc/helm-charts
     keywords:
     - conductor
@@ -320,9 +320,9 @@ entries:
   gitlab-mr-combiner:
   - apiVersion: v1
     appVersion: 1.0.0
-    created: "2026-12-02T13:15:20.132945699Z"
+    created: "2026-12-18T07:25:49.809351698Z"
     description: Gitlab MR Combiner
-    digest: 615a4d6dfae9cb3cd6de5d68e266829badf2d7b67213bd385b23d2d9d2c9d9da
+    digest: 3d5c1e812a9497dc43719b27e62ac231a80a21c199e4d6b95c16054e200ef779
     name: gitlab-mr-combiner
     urls:
     - https://GlobalArtInc.github.io/helm-charts/gitlab-mr-combiner-1.0.0.tgz
@@ -330,9 +330,9 @@ entries:
   hail:
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-02T13:15:20.134100917Z"
+    created: "2026-12-18T07:25:49.810299022Z"
     description: Hail, an open-source softphone server, on PostgreSQL
-    digest: 52e23a06458f1ab7b14b59cf6d0a2c29fd0fd7f37462da9ab8b7cf24d7a0c9b1
+    digest: b0f2fa2f29936382c48a265946020b3f0fe50536e9b33c427905bea5454e856b
     home: https://github.com/GlobalArtInc/helm-charts
     keywords:
     - sip
@@ -354,10 +354,10 @@ entries:
   jaunt:
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-02T13:15:20.136025426Z"
+    created: "2026-12-18T07:25:49.811865433Z"
     description: Jaunt, an identity-aware SSH access gateway, control and gate daemon
       (jauntd) on a SQLite volume
-    digest: d63f3e72e46f4cf82a1a067ec17055b546201e3b348ec1ea3faeff0dc769b61f
+    digest: 9ce8ca80166381e7338b3763cb80435f3d79c196884d1e06b74bcc534392531b
     home: https://github.com/GlobalArtInc/helm-charts
     keywords:
     - jaunt
@@ -381,7 +381,7 @@ entries:
   matrix:
   - apiVersion: v2
     appVersion: 2.0.0
-    created: "2026-12-02T13:15:20.14062623Z"
+    created: "2026-12-18T07:25:49.815300953Z"
     dependencies:
     - condition: matrix-hookshot.enabled
       name: matrix-hookshot
@@ -393,7 +393,7 @@ entries:
       version: 0.4.0
     description: 'Matrix homeserver stack: Tuwunel, with an optional Hookshot webhook
       bridge and a Synapse Admin interface'
-    digest: dcd6dfd22d766404ecfbcbf0ad45b6ceef0b4581ca753f0d62524671d70319a5
+    digest: 0a7a64fdcf9234565d133e0b10c9b2b27ad821000661d50e2fb3ea3864b48ed8
     home: https://github.com/GlobalArtInc/helm-charts
     keywords:
     - matrix
@@ -485,6 +485,29 @@ entries:
     - https://GlobalArtInc.github.io/helm-charts/matrix-0.2.0.tgz
     version: 0.2.0
   matrix-hookshot:
+  - apiVersion: v2
+    appVersion: 7.5.0
+    created: "2026-12-18T07:25:49.81641207Z"
+    description: Hookshot, the Matrix bridge for webhooks and code forges, as an application
+      service of a Synapse release
+    digest: d747a907421e574dee7c621c824b48aba6d3e89f3c894d7fc832fdd99426e2e4
+    home: https://github.com/GlobalArtInc/helm-charts
+    keywords:
+    - matrix
+    - hookshot
+    - webhooks
+    - appservice
+    kubeVersion: '>=1.21.0-0'
+    maintainers:
+    - email: support@globalart.dev
+      name: GlobalArt Inc
+    name: matrix-hookshot
+    sources:
+    - https://github.com/matrix-org/matrix-hookshot
+    type: application
+    urls:
+    - https://GlobalArtInc.github.io/helm-charts/matrix-hookshot-0.6.0.tgz
+    version: 0.6.0
   - apiVersion: v2
     appVersion: 7.5.0
     created: "2026-12-02T13:15:20.141121043Z"
@@ -626,9 +649,9 @@ entries:
   mediacore:
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-02T13:15:20.143075278Z"
+    created: "2026-12-18T07:25:49.818165177Z"
     description: WebRTC SFU speaking the LiveKit protocol, with its own front end
-    digest: fdceeb1030c0d6088d5c4cfecb87b2ed2102074d25308b31c0a1c13f76d30e72
+    digest: c7f9bbb795c6a0fc6b48aa77f1611cdd84ed537a4ee92636c44ae08f5508fa9d
     home: https://github.com/globalartinc/helm-charts
     keywords:
     - webrtc
@@ -1022,9 +1045,9 @@ entries:
     version: 0.1.0
   route:
   - apiVersion: v2
-    created: "2026-12-02T13:15:20.1432777Z"
+    created: "2026-12-18T07:25:49.818321309Z"
     description: 'Публикация приложения через шлюз: сертификат, слушатель и маршрут'
-    digest: ea347ac89d324c28dda3fa341423690357134e75f1a045931863ad86cd3372e2
+    digest: 8a232ad4703580e10a8cd52093ac8945db3009762074ceca52590ea8799169ea
     name: route
     type: application
     urls:
@@ -1033,9 +1056,9 @@ entries:
   smev4-agent:
   - apiVersion: v2
     appVersion: 3.29.1
-    created: "2026-12-02T13:15:20.143764438Z"
+    created: "2026-12-18T07:25:49.81863284Z"
     description: Helm chart for deploying the SMEV4 (einfahrt) agent wrapped in globalartltd/smev4-agent
-    digest: 4f40e924ebfc66c36a88662aab25eaa6e3de4b4d459c3f11ce9ae9033cadb10f
+    digest: 149a08c244ad25b29572375e49898c5fbd42410685ccc4163261c2d5b3c4b802
     home: https://github.com/globalartinc/helm-charts
     keywords:
     - smev
@@ -1072,10 +1095,10 @@ entries:
   synapse-admin:
   - apiVersion: v2
     appVersion: v1.5.1
-    created: "2026-12-02T13:15:20.144249412Z"
+    created: "2026-12-18T07:25:49.818998011Z"
     description: Ketesa admin UI for Synapse under a path of the homeserver host,
       and its first admin user
-    digest: 74529e294d4e15662b39f32c2f75d4ffd00fdcc0b4a06dee3e7a4dca1456d38b
+    digest: 75101129aab9c62025c7bc3aa5b1fbe0ff3b5c5e234cc5c8b18cfac241506eb0
     home: https://github.com/GlobalArtInc/helm-charts
     keywords:
     - matrix
@@ -1187,9 +1210,9 @@ entries:
     version: 0.1.0
   synapse-secrets:
   - apiVersion: v2
-    created: "2026-12-02T13:15:20.144492261Z"
+    created: "2026-12-18T07:25:49.819171668Z"
     description: Signing key and application service registrations for a Synapse homeserver
-    digest: 95fbc57eca72add99aa8768be603c2b533589b025a7f50ba893193f33da10265
+    digest: e0bb7e08d4ad232b5b425a0adb70f18d83128d7480ae5c1d660673f47f3d45d6
     home: https://github.com/GlobalArtInc/helm-charts
     keywords:
     - matrix
@@ -1326,9 +1349,9 @@ entries:
   webhooks-live:
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-02T13:15:20.145776693Z"
+    created: "2026-12-18T07:25:49.820221554Z"
     description: webhooks.live, a self-hosted HTTP request catcher, on PostgreSQL
-    digest: cc2d8b5d2339f57278b6e7bdf37d542d97b7230919032b2a5933b6f7f61f86ce
+    digest: 5ec475899cdc00213cb143b032015f33bf0d22a42f2cea1d4b748b4d10390cef
     home: https://github.com/GlobalArtInc/helm-charts
     keywords:
     - webhooks
@@ -1370,4 +1393,4 @@ entries:
     urls:
     - https://GlobalArtInc.github.io/helm-charts/webhooks-live-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-02T13:15:20.130710604Z"
+generated: "2026-12-18T07:25:49.807552252Z"
