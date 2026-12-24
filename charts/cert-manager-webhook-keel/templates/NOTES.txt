@@ -1,0 +1,19 @@
+The Keel DNS-01 webhook serves the API group {{ include "cert-manager-webhook-keel.groupName" . }} in {{ .Release.Namespace }}.
+
+It may read only these Secrets in {{ .Values.certManager.namespace }}: {{ join ", " .Values.tokenSecretNames }}.
+Store the Keel API token in one of them, for example:
+
+  kubectl -n {{ .Values.certManager.namespace }} create secret generic {{ first .Values.tokenSecretNames }} --from-literal=token=kat_...
+
+Then reference the solver from a ClusterIssuer:
+
+  solvers:
+    - dns01:
+        webhook:
+          groupName: {{ include "cert-manager-webhook-keel.groupName" . }}
+          solverName: keel
+          config:
+            url: https://keel.example.net:1500
+            tokenSecretRef:
+              name: {{ first .Values.tokenSecretNames }}
+              key: token

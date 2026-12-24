@@ -1,0 +1,20 @@
+apiVersion: v2
+name: cert-manager-webhook-keel
+description: A cert-manager DNS-01 webhook that writes the challenge TXT records through the Keel API
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/GlobalArtInc/helm-charts
+sources:
+  - https://github.com/GlobalArtInc/keel/tree/main/integrations/cert-manager
+  - https://github.com/GlobalArtInc/helm-charts/tree/main/charts/cert-manager-webhook-keel
+maintainers:
+  - name: GlobalArt Inc
+    email: support@globalart.dev
+keywords:
+  - cert-manager
+  - webhook
+  - acme
+  - dns01
+  - keel
+kubeVersion: ">=1.26.0-0"

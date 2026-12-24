@@ -1,0 +1,52 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ include "cert-manager-webhook-keel.selfSignedIssuer" . }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "cert-manager-webhook-keel.caCertificate" . }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "cert-manager-webhook-keel.caCertificate" . }}
+  duration: {{ .Values.pki.caDuration }}
+  commonName: {{ printf "ca.%s.%s" (include "cert-manager-webhook-keel.fullname" .) .Release.Namespace }}
+  isCA: true
+  issuerRef:
+    name: {{ include "cert-manager-webhook-keel.selfSignedIssuer" . }}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ include "cert-manager-webhook-keel.caIssuer" . }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+spec:
+  ca:
+    secretName: {{ include "cert-manager-webhook-keel.caCertificate" . }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "cert-manager-webhook-keel.servingCertificate" . }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "cert-manager-webhook-keel.servingCertificate" . }}
+  duration: {{ .Values.pki.servingDuration }}
+  issuerRef:
+    name: {{ include "cert-manager-webhook-keel.caIssuer" . }}
+  dnsNames:
+    - {{ include "cert-manager-webhook-keel.fullname" . }}
+    - {{ include "cert-manager-webhook-keel.fullname" . }}.{{ .Release.Namespace }}
+    - {{ include "cert-manager-webhook-keel.fullname" . }}.{{ .Release.Namespace }}.svc

@@ -5,6 +5,7 @@
 This repository contains [Helm](https://helm.sh) charts for various projects
 
 * [CertManager Webhook ISP Manager](https://github.com/GlobalArtInc/cert-manager-webhook-ispmanager)
+* [cert-manager webhook for Keel (DNS-01)](https://github.com/GlobalArtInc/helm-charts/tree/main/charts/cert-manager-webhook-keel)
 * [Conductor OSS](https://github.com/GlobalArtInc/helm-charts/tree/main/charts/conductor)
 * [Gitlab MR Combiner](https://github.com/GlobalArtInc/gitlab-mr-combiner)
 * [Hail (softphone server)](https://github.com/GlobalArtInc/helm-charts/tree/main/charts/hail)

@@ -1,0 +1,81 @@
+groupName: acme.keel.globalart.dev
+
+certManager:
+  namespace: cert-manager
+  serviceAccountName: cert-manager
+
+tokenSecretNames:
+  - keel-dns01
+
+replicaCount: 1
+
+image:
+  repository: globalartltd/cert-manager-webhook-keel
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+securePort: 8443
+
+logLevel: 2
+
+service:
+  type: ClusterIP
+  port: 443
+  annotations: {}
+
+pki:
+  caDuration: 43800h
+  servingDuration: 8760h
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 48Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+startupProbe:
+  periodSeconds: 2
+  failureThreshold: 30
+  timeoutSeconds: 2
+
+livenessProbe:
+  periodSeconds: 10
+  failureThreshold: 3
+  timeoutSeconds: 2
+
+readinessProbe:
+  periodSeconds: 5
+  failureThreshold: 3
+  timeoutSeconds: 2
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
+priorityClassName: ""
+nodeSelector: {}
+tolerations: []
+affinity: {}

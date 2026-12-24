@@ -1,0 +1,96 @@
+{{- if not .Values.tokenSecretNames }}
+{{- fail "tokenSecretNames must name at least one Secret: an empty list would let the webhook read every Secret of the namespace" }}
+{{- end }}
+{{- range .Values.tokenSecretNames }}
+{{- if not . }}
+{{- fail "tokenSecretNames must not hold an empty name" }}
+{{- end }}
+{{- end }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "cert-manager-webhook-keel.fullname" . }}-token-reader
+  namespace: {{ .Values.certManager.namespace | quote }}
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      {{- range .Values.tokenSecretNames }}
+      - {{ . | quote }}
+      {{- end }}
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "cert-manager-webhook-keel.fullname" . }}-token-reader
+  namespace: {{ .Values.certManager.namespace | quote }}
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "cert-manager-webhook-keel.fullname" . }}-token-reader
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "cert-manager-webhook-keel.fullname" . }}
+    namespace: {{ .Release.Namespace | quote }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "cert-manager-webhook-keel.fullname" . }}-authentication-reader
+  namespace: kube-system
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: extension-apiserver-authentication-reader
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "cert-manager-webhook-keel.fullname" . }}
+    namespace: {{ .Release.Namespace | quote }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "cert-manager-webhook-keel.fullname" . }}-auth-delegator
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "cert-manager-webhook-keel.fullname" . }}
+    namespace: {{ .Release.Namespace | quote }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "cert-manager-webhook-keel.fullname" . }}-domain-solver
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [{{ include "cert-manager-webhook-keel.groupName" . | quote }}]
+    resources: ["*"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "cert-manager-webhook-keel.fullname" . }}-domain-solver
+  labels:
+    {{- include "cert-manager-webhook-keel.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "cert-manager-webhook-keel.fullname" . }}-domain-solver
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.certManager.serviceAccountName }}
+    namespace: {{ .Values.certManager.namespace | quote }}
